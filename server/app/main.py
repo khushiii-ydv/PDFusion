@@ -3,7 +3,18 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import convert, merge, organize, split
+from app.api import (
+    auth,
+    convert,
+    jobs,
+    merge,
+    metadata,
+    optimize,
+    organize,
+    security,
+    signature,
+    split,
+)
 from app.config import settings
 
 
@@ -28,14 +39,28 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["Content-Disposition", "X-PDFusion-Engine", "X-PDFusion-Pages"],
+    expose_headers=[
+        "Content-Disposition",
+        "X-PDFusion-Engine",
+        "X-PDFusion-Pages",
+        "X-PDFusion-Original-Size",
+        "X-PDFusion-Compressed-Size",
+        "X-PDFusion-Reduction-Pct",
+        "X-PDFusion-Was-Reduced",
+    ],
 )
 
+app.include_router(auth.router, prefix=settings.api_prefix)
+app.include_router(jobs.router, prefix=settings.api_prefix)
 app.include_router(merge.router, prefix=settings.api_prefix)
 app.include_router(split.router, prefix=settings.api_prefix)
 app.include_router(organize.router, prefix=settings.api_prefix)
 app.include_router(convert.router, prefix=settings.api_prefix)
 app.include_router(convert.text_router, prefix=settings.api_prefix)
+app.include_router(optimize.router, prefix=settings.api_prefix)
+app.include_router(security.router, prefix=settings.api_prefix)
+app.include_router(signature.router, prefix=settings.api_prefix)
+app.include_router(metadata.router, prefix=settings.api_prefix)
 
 
 @app.get("/", tags=["Root"])

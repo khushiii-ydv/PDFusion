@@ -1,21 +1,39 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { LogIn, Mail, Lock, Info } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { LogIn, Mail, Lock, AlertCircle, Loader2 } from 'lucide-react';
 import Navbar from '../components/common/Navbar';
 import Footer from '../components/common/Footer';
+import { useAuth } from '../context/AuthContext';
 
 function Login() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
     if (!email.trim() || !password) {
-      setNotice('Please enter both your email address and password.');
+      setError('Please enter both your email address and password.');
       return;
     }
-    setNotice('Authentication connects to POST /api/auth/login in Phase 7.');
+
+    setSubmitting(true);
+    try {
+      await login({ email: email.trim(), password });
+      navigate('/dashboard');
+    } catch (err) {
+      setError(
+        err?.response?.data?.detail ||
+          err?.message ||
+          'Unable to sign in. Please verify your credentials.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -71,18 +89,26 @@ function Login() {
               </div>
             </div>
 
-            {notice && (
-              <div className="rounded-xl bg-pale-sage border border-sage/25 px-3.5 py-2.5 text-xs text-forest flex items-start gap-2">
-                <Info className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{notice}</span>
+            {error && (
+              <div className="rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs text-red-700 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{error}</span>
               </div>
             )}
 
             <button
               type="submit"
-              className="w-full py-2.5 px-4 rounded-xl bg-forest text-white text-sm font-semibold hover:bg-forest/90 transition-colors"
+              disabled={submitting}
+              className="w-full py-2.5 px-4 rounded-xl bg-forest text-white text-sm font-semibold hover:bg-forest/90 disabled:opacity-60 flex items-center justify-center gap-2 transition-colors"
             >
-              Sign In
+              {submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Signing in...
+                </>
+              ) : (
+                'Sign In'
+              )}
             </button>
           </form>
 

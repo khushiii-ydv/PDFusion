@@ -1,25 +1,71 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import ToolPageLayout from '../components/tools/ToolPageLayout';
+import { parseApiError, unlockPdf } from '../services/pdfService';
 import { getToolById } from '../utils/toolsConfig';
 
 function UnlockPDF() {
   const tool = getToolById('unlock');
   const [files, setFiles] = useState([]);
   const [password, setPassword] = useState('');
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [error, setError] = useState(null);
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    return () => {
+      if (result?.downloadUrl) URL.revokeObjectURL(result.downloadUrl);
+    };
+  }, [result]);
+
+  const clearResult = () => {
+    if (result?.downloadUrl) URL.revokeObjectURL(result.downloadUrl);
+    setResult(null);
+    setError(null);
+  };
+
+  const canSubmit = files.length === 1 && password.length > 0;
+
+  const handleSubmit = async () => {
+    if (!canSubmit) return;
+    setIsProcessing(true);
+    clearResult();
+    try {
+      const output = await unlockPdf(files[0], password);
+      setPassword('');
+      setResult({
+        ...output,
+        details: 'Password protection removed successfully.',
+      });
+    } catch (err) {
+      setError(await parseApiError(err, 'Failed to unlock PDF.'));
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleReset = () => {
+    clearResult();
+    setFiles([]);
+    setPassword('');
+  };
 
   return (
     <ToolPageLayout
       tool={tool}
       files={files}
-      onFilesChange={setFiles}
+      onFilesChange={(next) => {
+        clearResult();
+        setFiles(next);
+      }}
       uploaderTitle="Drop a password-protected PDF to unlock"
       uploaderHelper="Supported format: PDF up to 50 MB"
       actionLabel="Unlock PDF"
-      canSubmit={files.length === 1 && password.length > 0}
-      onReset={() => {
-        setFiles([]);
-        setPassword('');
-      }}
+      canSubmit={canSubmit}
+      onSubmit={handleSubmit}
+      isProcessing={isProcessing}
+      error={error}
+      result={result}
+      onReset={handleReset}
       settingsPanel={
         <div className="space-y-3">
           <div>

@@ -177,3 +177,88 @@ export async function extractText(file) {
   });
   return response.data;
 }
+
+export async function compressPdf(file, level = 'medium') {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('level', level);
+  return postForFile('/pdf/compress', formData, 'PDFusion_compressed.pdf');
+}
+
+export async function protectPdf(
+  file,
+  { password, confirmPassword, allowPrint = true, allowCopy = false, allowModify = false }
+) {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('password', password);
+  formData.append('confirm_password', confirmPassword);
+  formData.append('allow_print', String(allowPrint));
+  formData.append('allow_copy', String(allowCopy));
+  formData.append('allow_modify', String(allowModify));
+  return postForFile('/pdf/protect', formData, 'PDFusion_protected.pdf');
+}
+
+export async function unlockPdf(file, password) {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('password', password);
+  return postForFile('/pdf/unlock', formData, 'PDFusion_unlocked.pdf');
+}
+
+export async function signPdf(
+  file,
+  signatureBlobOrFile,
+  { pageNumber = 1, xPct = 0.6, yPct = 0.78, widthPct = 0.25, heightPct = 0.08 }
+) {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append(
+    'signature',
+    signatureBlobOrFile,
+    signatureBlobOrFile.name || 'signature.png'
+  );
+  formData.append('page_number', String(pageNumber));
+  formData.append('x_pct', String(xPct));
+  formData.append('y_pct', String(yPct));
+  formData.append('width_pct', String(widthPct));
+  formData.append('height_pct', String(heightPct));
+  return postForFile('/pdf/sign', formData, 'PDFusion_signed.pdf');
+}
+
+export async function uploadPdfForMetadata(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  const response = await api.post('/pdf/metadata/upload', formData, {
+    timeout: 60000,
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+  return response.data;
+}
+
+export async function getPdfMetadata(docId) {
+  const response = await api.get(`/pdf/metadata/${docId}`);
+  return response.data;
+}
+
+export async function updatePdfMetadata(docId, { title = '', author = '', subject = '', keywords = '' }) {
+  const response = await api.put(
+    `/pdf/metadata/${docId}`,
+    { title, author, subject, keywords },
+    { responseType: 'blob', timeout: 60000 }
+  );
+
+  const blob = response.data;
+  const contentDisposition = response.headers?.['content-disposition'];
+  const filename = extractFilenameFromHeader(contentDisposition, 'PDFusion_metadata.pdf');
+  const downloadUrl = URL.createObjectURL(blob);
+
+  return {
+    blob,
+    filename,
+    fileSize: blob.size,
+    downloadUrl,
+  };
+}

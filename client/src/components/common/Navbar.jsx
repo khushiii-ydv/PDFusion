@@ -1,9 +1,18 @@
 import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
-import { FileText, Menu, X, LayoutDashboard, History, LogIn, UserPlus } from 'lucide-react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { FileText, Menu, X, LayoutDashboard, History, LogIn, UserPlus, LogOut, User } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 function Navbar({ onToggleSidebar, showSidebarToggle = false }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { user, isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    setMobileMenuOpen(false);
+    navigate('/');
+  };
 
   const navLinkClass = ({ isActive }) =>
     `text-sm font-medium px-3 py-2 rounded-lg transition-colors ${
@@ -59,20 +68,39 @@ function Navbar({ onToggleSidebar, showSidebarToggle = false }) {
         </nav>
 
         <div className="hidden md:flex items-center gap-2.5">
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-1.5 text-sm font-medium px-3.5 py-2 rounded-lg text-forest hover:bg-pale-sage transition-colors"
-          >
-            <LogIn className="w-4 h-4" />
-            Sign In
-          </Link>
-          <Link
-            to="/register"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg bg-forest text-white hover:bg-forest/90 transition-colors shadow-sm"
-          >
-            <UserPlus className="w-4 h-4" />
-            Get Started
-          </Link>
+          {isAuthenticated ? (
+            <>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-pale-sage text-forest text-xs font-semibold">
+                <User className="w-3.5 h-3.5" />
+                {user.name}
+              </span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 text-sm font-medium px-3.5 py-2 rounded-lg border border-sage/30 text-slate-700 hover:bg-pale-sage hover:text-forest transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                Logout
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-1.5 text-sm font-medium px-3.5 py-2 rounded-lg text-forest hover:bg-pale-sage transition-colors"
+              >
+                <LogIn className="w-4 h-4" />
+                Sign In
+              </Link>
+              <Link
+                to="/register"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg bg-forest text-white hover:bg-forest/90 transition-colors shadow-sm"
+              >
+                <UserPlus className="w-4 h-4" />
+                Get Started
+              </Link>
+            </>
+          )}
         </div>
 
         <button
@@ -122,20 +150,32 @@ function Navbar({ onToggleSidebar, showSidebarToggle = false }) {
             History
           </NavLink>
           <div className="pt-2 border-t border-sage/15 flex items-center gap-2">
-            <Link
-              to="/login"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex-1 text-center text-sm font-medium px-3 py-2 rounded-lg border border-sage/30 text-forest hover:bg-pale-sage"
-            >
-              Sign In
-            </Link>
-            <Link
-              to="/register"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex-1 text-center text-sm font-semibold px-3 py-2 rounded-lg bg-forest text-white hover:bg-forest/90"
-            >
-              Get Started
-            </Link>
+            {isAuthenticated ? (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full text-center text-sm font-semibold px-3 py-2 rounded-lg border border-sage/30 text-forest hover:bg-pale-sage"
+              >
+                Logout ({user.name})
+              </button>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex-1 text-center text-sm font-medium px-3 py-2 rounded-lg border border-sage/30 text-forest hover:bg-pale-sage"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/register"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex-1 text-center text-sm font-semibold px-3 py-2 rounded-lg bg-forest text-white hover:bg-forest/90"
+                >
+                  Get Started
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}

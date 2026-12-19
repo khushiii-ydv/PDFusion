@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Clock, ArrowRight, FileCheck2 } from 'lucide-react';
 
-function RecentFiles({ items = [] }) {
+function RecentFiles({ items = [], isAuthenticated = false }) {
   return (
     <section className="rounded-2xl bg-white border border-sage/20 p-6 shadow-sm">
       <div className="flex items-center justify-between gap-4 mb-4">
@@ -28,9 +28,13 @@ function RecentFiles({ items = [] }) {
       {items.length === 0 ? (
         <div className="rounded-xl bg-cream border border-dashed border-sage/30 p-6 text-center">
           <FileCheck2 className="w-7 h-7 text-sage mx-auto mb-2" />
-          <p className="text-sm font-medium text-slate-800">No processed documents yet</p>
+          <p className="text-sm font-medium text-slate-800">
+            {isAuthenticated ? 'No processed jobs yet' : 'Sign in to track your history'}
+          </p>
           <p className="text-xs text-slate-500 mt-1">
-            History tracking connects to the backend job queue in Phase 7.
+            {isAuthenticated
+              ? 'Async jobs queued through PDFusion appear here automatically.'
+              : 'Create a free account to save and download recent jobs from PostgreSQL.'}
           </p>
         </div>
       ) : (
@@ -38,10 +42,10 @@ function RecentFiles({ items = [] }) {
           {items.map((item) => (
             <li key={item.id} className="py-3 flex items-center justify-between gap-4 text-sm">
               <div className="min-w-0">
-                <p className="font-medium text-slate-900 truncate">{item.filename}</p>
+                <p className="font-medium text-slate-900 truncate">{item.original_filename}</p>
                 <p className="text-xs text-slate-500">{item.operation}</p>
               </div>
-              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-pale-sage text-forest">
+              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-pale-sage text-forest capitalize">
                 {item.status}
               </span>
             </li>

@@ -1,35 +1,97 @@
 import { useEffect, useState } from 'react';
 import ToolPageLayout from '../components/tools/ToolPageLayout';
-import { usePDF } from '../hooks/usePDF';
+import {
+  parseApiError,
+  updatePdfMetadata,
+  uploadPdfForMetadata,
+} from '../services/pdfService';
 import { getToolById } from '../utils/toolsConfig';
 
 function MetadataPDF() {
   const tool = getToolById('metadata');
   const [files, setFiles] = useState([]);
+  const [docId, setDocId] = useState(null);
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
   const [subject, setSubject] = useState('');
   const [keywords, setKeywords] = useState('');
-
-  const { metadata } = usePDF(files[0] || null);
+  const [isLoadingMeta, setIsLoadingMeta] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [error, setError] = useState(null);
+  const [result, setResult] = useState(null);
 
   useEffect(() => {
-    if (metadata) {
-      setTitle(metadata.title || '');
-      setAuthor(metadata.author || '');
-      setSubject(metadata.subject || '');
-      setKeywords(metadata.keywords || '');
-    }
-  }, [metadata]);
+    return () => {
+      if (result?.downloadUrl) URL.revokeObjectURL(result.downloadUrl);
+    };
+  }, [result]);
 
-  const handleFilesChange = (nextFiles) => {
+  const clearResult = () => {
+    if (result?.downloadUrl) URL.revokeObjectURL(result.downloadUrl);
+    setResult(null);
+    setError(null);
+  };
+
+  const handleFilesChange = async (nextFiles) => {
+    clearResult();
     setFiles(nextFiles);
+    setDocId(null);
+
     if (nextFiles.length === 0) {
       setTitle('');
       setAuthor('');
       setSubject('');
       setKeywords('');
+      return;
     }
+
+    setIsLoadingMeta(true);
+    try {
+      const data = await uploadPdfForMetadata(nextFiles[0]);
+      setDocId(data.id);
+      setTitle(data.metadata?.title || '');
+      setAuthor(data.metadata?.author || '');
+      setSubject(data.metadata?.subject || '');
+      setKeywords(data.metadata?.keywords || '');
+    } catch (err) {
+      setError(await parseApiError(err, 'Failed to read PDF metadata.'));
+    } finally {
+      setIsLoadingMeta(false);
+    }
+  };
+
+  const canSubmit = Boolean(docId) && !isLoadingMeta;
+
+  const handleSubmit = async () => {
+    if (!canSubmit) return;
+    setIsProcessing(true);
+    clearResult();
+    try {
+      const output = await updatePdfMetadata(docId, {
+        title,
+        author,
+        subject,
+        keywords,
+      });
+      setResult({
+        ...output,
+        details: 'Metadata fields updated and embedded into the downloadable PDF.',
+      });
+    } catch (err) {
+      setError(await parseApiError(err, 'Failed to update PDF metadata.'));
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleReset = () => {
+    clearResult();
+    setFiles([]);
+    setDocId(null);
+    setTitle('');
+    setAuthor('');
+    setSubject('');
+    setKeywords('');
   };
 
   return (
@@ -40,19 +102,22 @@ function MetadataPDF() {
       uploaderTitle="Drop one PDF document to inspect or edit metadata"
       uploaderHelper="Supported format: PDF up to 50 MB"
       actionLabel="Save Metadata"
-      canSubmit={files.length === 1}
-      onReset={() => {
-        setFiles([]);
-        setTitle('');
-        setAuthor('');
-        setSubject('');
-        setKeywords('');
-      }}
+      canSubmit={canSubmit}
+      onSubmit={handleSubmit}
+      isProcessing={isProcessing || isLoadingMeta}
+      error={error}
+      result={result}
+      onReset={handleReset}
       settingsPanel={
         <div className="space-y-3">
-          {metadata && (
+          {isLoadingMeta && (
             <p className="text-[11px] font-medium text-forest bg-pale-sage border border-sage/25 rounded-lg px-3 py-2">
-              Existing PDF metadata loaded into fields below.
+              Reading existing metadata from PDF...
+            </p>
+          )}
+          {docId && !isLoadingMeta && (
+            <p className="text-[11px] font-medium text-forest bg-pale-sage border border-sage/25 rounded-lg px-3 py-2">
+              Metadata loaded from server. Edit fields below and click Save Metadata.
             </p>
           )}
           <div>

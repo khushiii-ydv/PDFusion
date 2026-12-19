@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, X, UserCircle2, Sparkles } from 'lucide-react';
 import Navbar from '../components/common/Navbar';
@@ -7,13 +7,39 @@ import Footer from '../components/common/Footer';
 import FileUploader from '../components/common/FileUploader';
 import CategorySection from '../components/dashboard/CategorySection';
 import RecentFiles from '../components/dashboard/RecentFiles';
+import { useAuth } from '../context/AuthContext';
+import { fetchJobs } from '../services/authService';
 import { TOOL_CATEGORIES, TOOLS } from '../utils/toolsConfig';
 
 function Dashboard() {
+  const { user, isAuthenticated, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
   const [quickFiles, setQuickFiles] = useState([]);
+  const [recentJobs, setRecentJobs] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!isAuthenticated) {
+      setRecentJobs([]);
+      return undefined;
+    }
+
+    fetchJobs()
+      .then((jobs) => {
+        if (!cancelled && Array.isArray(jobs)) {
+          setRecentJobs(jobs.slice(0, 5));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setRecentJobs([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
 
   const filteredTools = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -59,7 +85,7 @@ function Dashboard() {
                     Centralized PDF Workspace
                   </div>
                   <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
-                    Welcome to PDFusion Dashboard
+                    {isAuthenticated ? `Welcome back, ${user.name}` : 'Welcome to PDFusion Dashboard'}
                   </h1>
                   <p className="text-sm text-slate-600 max-w-2xl">
                     Choose a PDF tool below, search by operation, or drop a document to jump straight
@@ -69,18 +95,32 @@ function Dashboard() {
 
                 <div className="flex items-center gap-3 rounded-xl bg-cream border border-sage/20 px-4 py-3 shrink-0">
                   <UserCircle2 className="w-9 h-9 text-forest shrink-0" />
-                  <div className="text-xs">
-                    <p className="font-semibold text-slate-900">Guest Workspace</p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <Link to="/login" className="text-forest font-medium hover:underline">
-                        Sign in
-                      </Link>
-                      <span className="text-slate-400">·</span>
-                      <Link to="/register" className="text-forest font-medium hover:underline">
-                        Create account
-                      </Link>
+                  {isAuthenticated ? (
+                    <div className="text-xs">
+                      <p className="font-semibold text-slate-900">{user.name}</p>
+                      <p className="text-slate-500">{user.email}</p>
+                      <button
+                        type="button"
+                        onClick={logout}
+                        className="mt-1 text-forest font-medium hover:underline"
+                      >
+                        Logout
+                      </button>
                     </div>
-                  </div>
+                  ) : (
+                    <div className="text-xs">
+                      <p className="font-semibold text-slate-900">Guest Workspace</p>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <Link to="/login" className="text-forest font-medium hover:underline">
+                          Sign in
+                        </Link>
+                        <span className="text-slate-400">·</span>
+                        <Link to="/register" className="text-forest font-medium hover:underline">
+                          Create account
+                        </Link>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </section>
 
@@ -203,7 +243,7 @@ function Dashboard() {
                 )}
               </section>
 
-              <RecentFiles items={[]} />
+              <RecentFiles items={recentJobs} isAuthenticated={isAuthenticated} />
             </div>
           </main>
 
