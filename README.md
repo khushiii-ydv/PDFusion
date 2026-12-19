@@ -8,6 +8,7 @@ PDFusion is a modern, full-stack PDF management platform built with React, Vite,
 - **Phase 2 (Frontend UI and Dashboard):** Completed — Landing page, responsive Navbar & Sidebar, centralized Dashboard with search and category filters, reusable FileUploader, Auth/History pages, and dedicated layouts for all 16 PDF tools using the Sage Green, Warm Cream, and Forest Green design system.
 - **Phase 3 (File Upload and PDF Preview):** Completed — Magic-byte file validation, PDF.js rendering (`usePDF`), `PDFViewer`, `PDFThumbnail`, `PageSelector`, `dnd-kit` drag-and-drop `PageReorder`, `DownloadResult`, and live preview integration across tool pages.
 - **Phase 4 (Organize and Edit PDF):** Completed — Full FastAPI backend services, API endpoints, validation, temporary file cleanup, and frontend `pdfService.js` wiring for Merge PDF, Split PDF, Remove Pages, Rotate Pages, Add Page Numbers, and Add Watermark.
+- **Phase 5 (Conversion Operations):** Completed — JPG/PNG to PDF, sanitized HTML/Markdown to PDF (`bleach` + `xhtml2pdf` with external resource blocking), Word/Text to PDF (LibreOffice when installed, `python-docx` + ReportLab fallback), PDF to JPG/PNG ZIP (`PyMuPDF`), and Extract Text with scanned PDF detection.
 
 ## Directory Structure
 

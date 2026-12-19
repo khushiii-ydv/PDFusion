@@ -51,6 +51,7 @@ async function postForFile(endpoint, formData, fallbackFilename) {
     filename,
     fileSize: blob.size,
     downloadUrl,
+    headers: response.headers || {},
   };
 }
 
@@ -129,4 +130,50 @@ export async function applyWatermark(
     formData.append('image', image);
   }
   return postForFile('/pdf/watermark', formData, 'PDFusion_watermarked.pdf');
+}
+
+export async function imagesToPdf(files, { orientation = 'portrait', margin = 'small', pageSize = 'A4' }) {
+  const formData = new FormData();
+  for (const file of files) {
+    formData.append('files', file);
+  }
+  formData.append('orientation', orientation);
+  formData.append('margin', margin);
+  formData.append('page_size', pageSize);
+  return postForFile('/convert/images-to-pdf', formData, 'PDFusion_images.pdf');
+}
+
+export async function htmlToPdf({ content, mode = 'markdown', pageSize = 'A4', orientation = 'portrait' }) {
+  const formData = new FormData();
+  formData.append('content', content);
+  formData.append('mode', mode);
+  formData.append('page_size', pageSize);
+  formData.append('orientation', orientation);
+  return postForFile('/convert/html-to-pdf', formData, `PDFusion_${mode}.pdf`);
+}
+
+export async function documentToPdf(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  return postForFile('/convert/document-to-pdf', formData, 'PDFusion_document.pdf');
+}
+
+export async function pdfToImages(file, { format = 'png', dpi = 200 }) {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('format', format);
+  formData.append('dpi', String(dpi));
+  return postForFile('/convert/pdf-to-images', formData, 'PDFusion_images.zip');
+}
+
+export async function extractText(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  const response = await api.post('/pdf/extract-text', formData, {
+    timeout: 120000,
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+  return response.data;
 }

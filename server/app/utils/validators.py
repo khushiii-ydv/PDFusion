@@ -67,6 +67,24 @@ def validate_image_file(path: Path, filename: str = "image") -> None:
         )
 
 
+def validate_docx_file(path: Path, filename: str = "document.docx") -> None:
+    """Validate DOCX zip container magic bytes."""
+    try:
+        with path.open("rb") as f:
+            header = f.read(4)
+    except OSError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f'Unable to read "{filename}".',
+        ) from exc
+
+    if not header.startswith(b"PK\x03\x04"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f'"{filename}" is not a valid Word (.docx) document.',
+        )
+
+
 def parse_page_ranges(range_str: str, total_pages: int) -> list[tuple[int, int]]:
     """
     Parse a page-range string like '1-3, 5, 7-9' into inclusive 1-based (start, end) tuples.

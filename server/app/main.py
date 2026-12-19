@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import merge, organize, split
+from app.api import convert, merge, organize, split
 from app.config import settings
 
 
@@ -28,12 +28,14 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["Content-Disposition"],
+    expose_headers=["Content-Disposition", "X-PDFusion-Engine", "X-PDFusion-Pages"],
 )
 
 app.include_router(merge.router, prefix=settings.api_prefix)
 app.include_router(split.router, prefix=settings.api_prefix)
 app.include_router(organize.router, prefix=settings.api_prefix)
+app.include_router(convert.router, prefix=settings.api_prefix)
+app.include_router(convert.text_router, prefix=settings.api_prefix)
 
 
 @app.get("/", tags=["Root"])
