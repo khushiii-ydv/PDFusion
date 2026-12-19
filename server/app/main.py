@@ -1,0 +1,55 @@
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api import merge, organize, split
+from app.config import settings
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Ensure local storage directories exist on startup."""
+    settings.upload_path.mkdir(parents=True, exist_ok=True)
+    settings.output_path.mkdir(parents=True, exist_ok=True)
+    yield
+
+
+app = FastAPI(
+    title=settings.app_name,
+    version=settings.app_version,
+    description="All-in-One PDF Toolkit REST API",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["Content-Disposition"],
+)
+
+app.include_router(merge.router, prefix=settings.api_prefix)
+app.include_router(split.router, prefix=settings.api_prefix)
+app.include_router(organize.router, prefix=settings.api_prefix)
+
+
+@app.get("/", tags=["Root"])
+async def read_root():
+    return {
+        "name": settings.app_name,
+        "version": settings.app_version,
+        "status": "running",
+    }
+
+
+@app.get(f"{settings.api_prefix}/health", tags=["Health"])
+async def health_check():
+    return {
+        "status": "ok",
+        "service": settings.app_name,
+        "version": settings.app_version,
+        "environment": settings.app_env,
+    }
