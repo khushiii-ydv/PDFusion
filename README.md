@@ -1,60 +1,295 @@
-# PDFusion – All-in-One PDF Toolkit
+# PDFusion
 
-PDFusion is a modern, full-stack PDF management platform built with React, Vite, Tailwind CSS, FastAPI, PostgreSQL, Redis, and Celery.
+**PDFusion** is an all-in-one PDF toolkit designed to simplify PDF management. It provides tools to organize, edit, convert, optimize, and secure PDF documents through a clean, modern, and user-friendly interface.
 
-## Project Status — All 8 Phases Complete
+---
 
-- **Phase 1 (Initial Project Setup):** Completed — React + Vite + Tailwind CSS frontend, FastAPI backend skeleton, and health endpoint.
-- **Phase 2 (Frontend UI and Dashboard):** Completed — Landing page, responsive Navbar & Sidebar, centralized Dashboard with search and category filters, reusable FileUploader, Auth/History pages, and dedicated layouts for all 16 PDF tools using the Sage Green (`#789477`), Warm Cream (`#FAF9F4`), and Forest Green (`#355E46`) light-theme design system.
-- **Phase 3 (File Upload and PDF Preview):** Completed — Magic-byte file validation, PDF.js rendering (`usePDF`), `PDFViewer`, `PDFThumbnail`, `PageSelector`, `dnd-kit` drag-and-drop `PageReorder`, `DownloadResult`, and live preview integration across tool pages.
-- **Phase 4 (Organize and Edit PDF):** Completed — Merge PDF, Split PDF, Remove Pages, Rotate Pages, Add Page Numbers, and Add Watermark.
-- **Phase 5 (Conversion Operations):** Completed — JPG/PNG to PDF, sanitized HTML/Markdown to PDF (`bleach` + `xhtml2pdf` with external resource blocking), Word/Text to PDF (LibreOffice when installed, `python-docx` + ReportLab fallback), PDF to JPG/PNG ZIP (`PyMuPDF`), and Extract Text with scanned PDF detection.
-- **Phase 6 (Optimization and Security):** Completed — Compress PDF (Ghostscript when installed, PyMuPDF image/stream optimization fallback with honest size checks), AES-256 Protect PDF, Unlock PDF, Sign PDF (Draw/Type/Upload with drag-to-position preview), and Inspect/Edit Metadata (`GET`/`PUT /api/pdf/metadata/{id}`).
-- **Phase 7 (Database, Authentication and Background Processing):** Completed — PostgreSQL + SQLAlchemy ORM (`users`, `processing_jobs`, `stored_files`), Alembic migration, Argon2 password hashing + JWT auth, Redis + Celery background tasks with hourly cleanup schedule, History API & UI, and `docker-compose.yml`.
-- **Phase 8 (Testing and Quality Assurance):** Completed — 27/27 automated backend QA checks passed (all 16 PDF tools, 26 REST routes, spoofed/corrupted/empty files, page-range edge cases, password & HTML sanitization guards, auth & cross-user job isolation, temporary file cleanup, zero password logging, and palette/URL audit).
+## Features
+
+PDFusion provides **16 PDF operations** across four categories:
+
+### Organize & Edit
+- Merge PDF
+- Split PDF
+- Remove Pages
+- Rotate Pages
+- Add Page Numbers
+- Add Watermark
+
+### Convert to PDF
+- JPG/PNG to PDF
+- HTML/Markdown to PDF
+- Word/Text to PDF
+
+### Convert from PDF
+- PDF to JPG/PNG
+- Extract Text
+
+### Optimize & Security
+- Compress PDF
+- Protect PDF
+- Unlock PDF
+- Sign PDF
+- Inspect/Edit Metadata
+
+---
+
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React, Vite, JavaScript |
+| Styling | Tailwind CSS |
+| Routing | React Router |
+| HTTP Client | Axios |
+| Backend | Python, FastAPI |
+| API Server | Uvicorn |
+| Database | PostgreSQL |
+| ORM | SQLAlchemy |
+| Migrations | Alembic |
+| Authentication | JWT |
+| Background Processing | Redis, Celery |
+| PDF Processing | pypdf, PyMuPDF, ReportLab |
+| Image Processing | Pillow |
+
+---
+
+## Prerequisites
+
+Install the following before setting up the project:
+
+- **Python** and **pip**
+- **Node.js** and **npm**
+- **PostgreSQL**
+- **Git**
+- **Visual Studio Code**
+
+**Redis** is also required for background-processing features.
+
+---
+
+## Project Structure
+
+```text
+PDFusion/
+│
+├── client/                 # React + Vite frontend
+│   ├── public/
+│   ├── src/
+│   ├── .env
+│   └── package.json
+│
+├── server/                 # FastAPI backend
+│   ├── app/
+│   ├── alembic/
+│   ├── uploads/
+│   ├── outputs/
+│   ├── .env
+│   ├── .env.example
+│   ├── requirements.txt
+│   └── alembic.ini
+│
+├── .gitignore
+├── docker-compose.yml
+└── README.md
+```
+
+---
 
 ## Local Development Setup
 
-### 1. Start PostgreSQL & Redis (Docker)
+### 1. Clone the Repository
 
-```powershell
-docker compose up -d
+```bash
+git clone <YOUR_REPOSITORY_URL>
+cd PDFusion
 ```
 
-### 2. Backend (`server/`)
+### 2. Backend Setup
+
+Navigate to the `server` directory:
 
 ```powershell
 cd server
+```
+
+Create a Python virtual environment:
+
+```powershell
+python -m venv venv
+```
+
+Activate the environment:
+
+```powershell
 .\venv\Scripts\Activate.ps1
+```
+
+Install backend dependencies:
+
+```powershell
 pip install -r requirements.txt
+```
+
+### 3. Configure Backend Environment Variables
+
+Create a `.env` file inside the `server` directory (you can copy `server/.env.example` as a starting point) and replace the database password and JWT secret with your own values:
+
+```env
+APP_NAME=PDFusion
+APP_ENV=development
+APP_VERSION=0.7.0
+
+API_PREFIX=/api
+HOST=127.0.0.1
+PORT=8010
+
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+
+UPLOAD_DIR=uploads
+OUTPUT_DIR=outputs
+MAX_FILE_SIZE_MB=50
+FILE_TTL_HOURS=24
+
+DATABASE_URL=postgresql+psycopg2://postgres:YOUR_POSTGRES_PASSWORD@localhost:5432/pdfusion
+
+REDIS_URL=redis://localhost:6379/0
+CELERY_BROKER_URL=redis://localhost:6379/0
+CELERY_RESULT_BACKEND=redis://localhost:6379/1
+
+JWT_SECRET_KEY=YOUR_SECRET_KEY
+JWT_ALGORITHM=HS256
+JWT_EXPIRE_MINUTES=1440
+```
+
+Generate a secure JWT secret using:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Replace `YOUR_SECRET_KEY` with the generated value.
+
+> **Important:** Never commit your actual `.env` file or database password to GitHub.
+
+### 4. PostgreSQL Database Setup
+
+Make sure PostgreSQL is installed and running.
+
+Open PostgreSQL using **SQL Shell (psql)** or another PostgreSQL client and create the database:
+
+```sql
+CREATE DATABASE pdfusion;
+```
+
+Ensure `DATABASE_URL` in `server/.env` uses a PostgreSQL account with permission to access the `pdfusion` database.
+
+### 5. Run Database Migrations
+
+From the `server` directory, with the virtual environment activated:
+
+```powershell
 alembic upgrade head
-uvicorn app.main:app --reload --port 8000
 ```
 
-*(If port `8000` is occupied on your machine, run with `--port 8010` and update `VITE_API_BASE_URL` in `client/.env`.)*
+This initializes the database schema.
 
-### 3. Celery Worker & Beat (separate terminals in `server/`)
-
-On Windows, use `--pool=solo` for Celery:
+### 6. Start the Backend Server
 
 ```powershell
-cd server
-.\venv\Scripts\Activate.ps1
-celery -A app.celery_app.celery_app worker --loglevel=info --pool=solo
+uvicorn app.main:app --reload --port 8010
 ```
 
-```powershell
-cd server
-.\venv\Scripts\Activate.ps1
-celery -A app.celery_app.celery_app beat --loglevel=info
-```
+- **Backend API:** http://127.0.0.1:8010
+- **Interactive API Docs (Swagger):** http://127.0.0.1:8010/docs
 
-### 4. Frontend (`client/`)
+### 7. Frontend Setup
+
+Open a second terminal at the project root and navigate to the `client` directory:
 
 ```powershell
 cd client
+```
+
+Install dependencies:
+
+```powershell
 npm install
+```
+
+Create a `.env` file inside the `client` directory:
+
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8010/api
+```
+
+Start the frontend development server:
+
+```powershell
 npm run dev
 ```
 
-Frontend runs at `http://localhost:5173` and connects to the FastAPI backend.
+- **Frontend App:** http://localhost:5173
+
+---
+
+## Running the Application
+
+For local development, run the backend and frontend in separate terminals:
+
+| Service | Command | Local URL |
+|---|---|---|
+| Backend | `uvicorn app.main:app --reload --port 8010` | http://127.0.0.1:8010 |
+| Frontend | `npm run dev` | http://localhost:5173 |
+| API Docs | Automatically provided by FastAPI | http://127.0.0.1:8010/docs |
+
+> Ensure **PostgreSQL** is running before starting the backend. **Redis** must also be running when using background-processing functionality.
+
+### Optional: Background Processing (Redis & Celery)
+
+To run asynchronous background jobs and scheduled cleanup locally:
+
+1. Start Redis (and optionally PostgreSQL) using Docker Compose:
+   ```powershell
+   docker compose up -d redis
+   ```
+2. Start the Celery worker from `server/` (use `--pool=solo` on Windows):
+   ```powershell
+   celery -A app.celery_app.celery_app worker --loglevel=info --pool=solo
+   ```
+3. *(Optional)* Start Celery Beat for scheduled hourly cleanup:
+   ```powershell
+   celery -A app.celery_app.celery_app beat --loglevel=info
+   ```
+
+---
+
+## Database Migrations
+
+Apply all pending migrations:
+
+```powershell
+alembic upgrade head
+```
+
+Check migration history:
+
+```powershell
+alembic history
+```
+
+---
+
+## Security Notes
+
+- Keep `.env` files private.
+- Never commit passwords, JWT secrets, or private credentials.
+- Use environment variables for sensitive configuration.
+- Validate uploaded files before processing.
+- Store uploaded PDF files outside the database.
+
+---
+
+## Development Status
+
+PDFusion is under active development. Individual PDF operations and supporting features are being implemented and tested.
